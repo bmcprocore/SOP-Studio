@@ -686,7 +686,7 @@
   <button type="button" class="menubtn" id="btnMenu" aria-label="Open menu" aria-controls="rail">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.28</span>
+  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.29</span>
     <small id="docLabel">· no document started</small>
     <span class="draftchip" id="draftChip">Draft</span>
     <span class="savedchip" id="savedChip"></span>
@@ -776,6 +776,7 @@
         <table>
           <thead><tr><th>Version</th><th>Date</th><th>What changed</th></tr></thead>
           <tbody>
+            <tr><td class="vv">3.29</td><td class="vd">1 Dec 2026</td><td><strong>Clear button for pasted JSON</strong> — a Clear button beside Check and load empties the paste box on the Create step</td></tr>
             <tr><td class="vv">3.28</td><td class="vd">25 Nov 2026</td><td><strong>Automatic renumbering</strong> — outline labels (S1, C1, E1) and common-issue reference codes renumber when a row is removed, moved, added or unticked</td></tr>
             <tr><td class="vv">3.27</td><td class="vd">25 Nov 2026</td><td><strong>Scheduled review, FAQ and version history</strong> — Scheduled review is editable and can be left off; FAQ tab with common errors and fixes; every version listed inside the Studio</td></tr>
             <tr><td class="vv">3.26</td><td class="vd">23 Nov 2026</td><td>Usage counts on the Vercel copy: page views, and a count of PDF and Word downloads by Procore tool (no client details)</td></tr>
@@ -861,6 +862,7 @@
           <label for="aiJson" style="margin-top:10px;">Paste the content JSON the AI returned</label>
           <textarea id="aiJson" rows="8" spellcheck="false" placeholder="{ &quot;docId&quot;: &quot;&quot;, &quot;steps&quot;: [ ... ] }"></textarea>
           <button id="btnLoadAiJson" class="primary" style="margin-top:6px;">Check and load</button>
+          <button id="btnClearAiJson" style="margin-top:6px;margin-left:6px;">Clear</button>
           <div class="status" id="aiStatus"></div>
         </fieldset>
       </div>
@@ -2181,6 +2183,8 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
     try { await navigator.clipboard.writeText(AI_PROMPT); setStatus('aiStatus', 'Instructions copied. Paste them into Claude or Gemini, add your transcript, then paste the JSON back here.', 'ok'); }
     catch (_) { const t = $('aiJson'); t.value = AI_PROMPT; t.select(); setStatus('aiStatus', 'Copy was blocked by the browser - the instructions are in the box below. Select all and copy, then clear the box before pasting the JSON.', 'err'); }
   };
+  // Empties the paste box and its message only. An SOP that has already been loaded is not touched.
+  $('btnClearAiJson').onclick = () => { $('aiJson').value = ''; setStatus('aiStatus', ''); $('aiJson').focus(); };
   $('btnLoadAiJson').onclick = () => {
     const r = checkAiContent($('aiJson').value);
     if (r.errors.length) { setStatus('aiStatus', r.errors.map(esc).join('<br>'), 'err'); return; }

@@ -686,7 +686,7 @@
   <button type="button" class="menubtn" id="btnMenu" aria-label="Open menu" aria-controls="rail">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.29</span>
+  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.30</span>
     <small id="docLabel">· no document started</small>
     <span class="draftchip" id="draftChip">Draft</span>
     <span class="savedchip" id="savedChip"></span>
@@ -776,6 +776,7 @@
         <table>
           <thead><tr><th>Version</th><th>Date</th><th>What changed</th></tr></thead>
           <tbody>
+            <tr><td class="vv">3.30</td><td class="vd">1 Dec 2026</td><td><strong>New bullets while editing the preview</strong> — Ctrl+Enter starts a new bullet in a step (splits at the cursor inside a bullet); an emptied bullet is removed</td></tr>
             <tr><td class="vv">3.29</td><td class="vd">1 Dec 2026</td><td><strong>Clear button for pasted JSON</strong> — a Clear button beside Check and load empties the paste box on the Create step</td></tr>
             <tr><td class="vv">3.28</td><td class="vd">25 Nov 2026</td><td><strong>Automatic renumbering</strong> — outline labels (S1, C1, E1) and common-issue reference codes renumber when a row is removed, moved, added or unticked</td></tr>
             <tr><td class="vv">3.27</td><td class="vd">25 Nov 2026</td><td><strong>Scheduled review, FAQ and version history</strong> — Scheduled review is editable and can be left off; FAQ tab with common errors and fixes; every version listed inside the Studio</td></tr>
@@ -3263,13 +3264,78 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
     }
     syncSopEditor();
   }
+  // Bullets while editing in the preview. Ctrl+Enter (Cmd+Enter on a Mac) starts a new bullet: inside
+  // a bullet it splits at the cursor and the rest moves to a new bullet below; in a step's title or
+  // body it starts the step's first bullet. A bullet left empty is removed. The page is drawn again
+  // each time so the new bullet uses the document's own bullet style and the pages re-flow.
+  function focusEdit(path, atEnd) {
+    const d = frame.contentDocument, el = d && d.querySelector('[data-edit="' + path + '"]');
+    if (!el) return;
+    el.focus();
+    const r = d.createRange(); r.selectNodeContents(el); r.collapse(!atEnd);
+    const sel = d.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }
+  function bulletRedraw(el) {
+    el._skipBlur = true;            // the redraw replaces this element; its text is already saved
+    syncSopEditor(); queueSave();
+    if (state.rendered) doRender();
+  }
+  function newBulletFrom(el) {
+    const p = (el.getAttribute('data-edit') || '').split('.');
+    if (p[0] !== 'step' || state.detail === 'simple') return false;   // Simple detail prints no bullets
+    if (p[2] !== 'bullet' && p[2] !== 'body' && p[2] !== 'title') return false;
+    const st = findStep(p[1]); if (!st) return false;
+    st.bullets = st.bullets || [];
+    const clean = (t) => String(t || '').replace(/\u00a0/g, ' ').trim();
+    let at = 0, tail = '';
+    if (p[2] === 'bullet') {
+      const d = el.ownerDocument, sel = d.getSelection();
+      let head = el.innerText;
+      if (sel.rangeCount && el.contains(sel.getRangeAt(0).endContainer)) {
+        const c = sel.getRangeAt(0);
+        const a = d.createRange(); a.selectNodeContents(el); a.setEnd(c.startContainer, c.startOffset);
+        const b = d.createRange(); b.selectNodeContents(el); b.setStart(c.endContainer, c.endOffset);
+        head = a.toString(); tail = b.toString();
+      }
+      // Cursor at the very start: keep the text where it is and open the empty bullet below it,
+      // so an unfocused empty bullet is never left behind.
+      if (!clean(head) && clean(tail)) { head = tail; tail = ''; }
+      st.bullets[+p[3]] = clean(head);
+      at = +p[3] + 1;
+    } else {
+      writeEdit(el.getAttribute('data-edit'), el.innerText);
+    }
+    st.bullets.splice(at, 0, clean(tail));
+    bulletRedraw(el);
+    focusEdit('step.' + p[1] + '.bullet.' + at, false);
+    return true;
+  }
+  function dropBullet(el, focusPrev) {
+    const p = (el.getAttribute('data-edit') || '').split('.');
+    const st = findStep(p[1]); if (!st || !st.bullets) return;
+    const k = +p[3];
+    st.bullets.splice(k, 1);
+    bulletRedraw(el);
+    if (focusPrev) focusEdit(k > 0 ? 'step.' + p[1] + '.bullet.' + (k - 1) : 'step.' + p[1] + (st.body ? '.body' : '.title'), true);
+  }
   function enableInlineEdit(doc) {
     doc.querySelectorAll('[data-edit]').forEach(el => {
       el.setAttribute('contenteditable', 'true');
       el.spellcheck = false;
-      el.addEventListener('blur', () => writeEdit(el.getAttribute('data-edit'), el.innerText), { once: false });
-      // stop Enter from inserting <div>/<br> soup in single-line fields
-      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); } });
+      const isBullet = /^step\.[^.]+\.bullet\./.test(el.getAttribute('data-edit') || '');
+      el.addEventListener('blur', () => {
+        if (el._skipBlur) return;
+        if (isBullet && !el.innerText.trim()) { setTimeout(() => { if (el.isConnected) dropBullet(el, false); }, 0); return; }
+        writeEdit(el.getAttribute('data-edit'), el.innerText);
+      }, { once: false });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && isBullet && !el.innerText.trim()) { e.preventDefault(); dropBullet(el, true); return; }
+        if (e.key !== 'Enter') return;
+        if ((e.ctrlKey || e.metaKey) && newBulletFrom(el)) { e.preventDefault(); return; }
+        // stop Enter from inserting <div>/<br> soup in single-line fields
+        if (!e.shiftKey) { e.preventDefault(); el.blur(); }
+      });
     });
   }
 

@@ -42,6 +42,7 @@ circulation; no technical knowledge assumed.
 | 3.27 | 25 Nov 2026 | **Scheduled review, FAQ and version history** — Scheduled review is editable and can be left off; FAQ tab with common errors and fixes; every version listed inside the Studio |
 | 3.28 | 25 Nov 2026 | **Automatic renumbering** — outline labels (S1, C1, E1) and common-issue reference codes renumber when a row is removed, moved, added or unticked |
 | 3.29 | 1 Dec 2026 | **Clear button for pasted JSON** — a Clear button beside Check and load empties the paste box on the Create step |
+| 3.30 | 1 Dec 2026 | **New bullets while editing the preview** — Ctrl+Enter starts a new bullet in a step (splits at the cursor inside a bullet); an emptied bullet is removed |
 
 ---
 
@@ -594,6 +595,13 @@ Known gap: the command-line renderer (`scripts/render.js`) does not read `_signo
 ## 3.29 — Clear button for pasted JSON
 
 - Create step, Build from a transcript with AI: a Clear button beside Check and load empties the paste box and its message. An SOP already loaded is not affected.
+
+## 3.30 — New bullets while editing the preview
+
+- Ctrl+Enter (Cmd+Enter on a Mac) while editing a step in the preview starts a new bullet. Inside a bullet it splits at the cursor; in the step title or body it starts the step's first bullet.
+- A bullet left empty is removed when you click away, and Backspace in an empty bullet removes it and returns to the one above.
+- Enter still finishes the edit. Shift+Enter is unchanged.
+- Not available at Simple detail, which prints no bullets.
 
 ## Still outstanding
 

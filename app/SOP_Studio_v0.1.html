@@ -686,7 +686,7 @@
   <button type="button" class="menubtn" id="btnMenu" aria-label="Open menu" aria-controls="rail">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.31</span>
+  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.32</span>
     <small id="docLabel">· no document started</small>
     <span class="draftchip" id="draftChip">Draft</span>
     <span class="savedchip" id="savedChip"></span>
@@ -776,6 +776,7 @@
         <table>
           <thead><tr><th>Version</th><th>Date</th><th>What changed</th></tr></thead>
           <tbody>
+            <tr><td class="vv">3.32</td><td class="vd">1 Dec 2026</td><td><strong>Usage log</strong> — each download can add a row (who confirmed it, client, SOP title, tool) to a private Google Sheet, with a notice on the Review step; switched off until the Sheet address is added</td></tr>
             <tr><td class="vv">3.31</td><td class="vd">1 Dec 2026</td><td><strong>Applies to is editable in the preview</strong> — click the Applies to box on the Overview page to change it; the Details field updates to match</td></tr>
             <tr><td class="vv">3.30</td><td class="vd">1 Dec 2026</td><td><strong>New bullets while editing the preview</strong> — Ctrl+Enter starts a new bullet in a step (splits at the cursor inside a bullet); an emptied bullet is removed</td></tr>
             <tr><td class="vv">3.29</td><td class="vd">1 Dec 2026</td><td><strong>Clear button for pasted JSON</strong> — a Clear button beside Check and load empties the paste box on the Create step</td></tr>
@@ -2783,7 +2784,9 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
       '<div class="who"><div><label for="fConfirmBy">Your name<span class="req">*</span></label>' +
       '<input type="text" id="fConfirmBy" autocomplete="name"></div>' +
       '<button id="btnConfirm" class="primary">Confirm inclusions</button></div>' +
-      '<div class="status" id="confirmStatus"></div></div>';
+      '<div class="status" id="confirmStatus"></div>' +
+      (usageLogOn() ? '<div class="note" id="usageNote" style="margin-top:8px;">When you download this SOP, your name, the client and the SOP title are added to a usage log kept by Brendan McGurk, to show who is using the Studio and for which processes.</div>' : '') +
+      '</div>';
 
     markRequired($('confirmBox'));
     $('btnConfirm').onclick = () => {
@@ -3893,9 +3896,31 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
   }
   // A short burst of confetti when a finished SOP is downloaded. Drawn on a throwaway canvas that
   // ignores the mouse and removes itself; skipped when the device asks for reduced motion.
+  // USAGE_LOG — one row per download goes to Brendan McGurk's "SOP Studio usage log" Google Sheet:
+  // who confirmed the SOP, the client, the SOP title, the tool, document ID, version and format.
+  // It is sent only from the Vercel-hosted copy, and only once the address below is filled in
+  // (the Sheet's Apps Script web app, see docs/usage-log-apps-script.gs). While the address is
+  // empty nothing is sent and the notice on the Review step stays hidden. The address only accepts
+  // rows; the log itself is readable only by people the Sheet is shared with.
+  var USAGE_LOG_URL = '';   // var, not const: the Review step can draw before this line runs
+  function usageLogOn() { return !!USAGE_LOG_URL && location.hostname.endsWith('.vercel.app'); }
+  function logUsage(format, c) {
+    if (!usageLogOn() || !c) return;
+    try {
+      const row = {
+        confirmedBy: c._confirmedBy || '', customer: c.customer || '', title: c.processName || '',
+        tool: (c.access && c.access.tool) || c.referenceTool || '', docId: c.docId || '', version: c.version || '',
+        format: format, studio: ($('vTag') && $('vTag').textContent) || ''
+      };
+      // text/plain keeps this a simple request, which is all an Apps Script address accepts from a page.
+      fetch(USAGE_LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(row) }).catch(() => {});
+    } catch (_) {}
+  }
   // Usage count for Vercel Web Analytics: the export format and the Procore tool only, never client
   // details. Does nothing unless the analytics script is loaded (the Vercel-hosted copy).
   function trackDownload(format, c) {
+    logUsage(format, c);
     try { if (window.va) window.va('event', { name: 'SOP downloaded', data: { format: format, tool: String((c && c.access && c.access.tool) || '').slice(0, 60) } }); } catch (_) {}
   }
   function confetti() {

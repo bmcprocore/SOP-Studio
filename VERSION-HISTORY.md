@@ -43,6 +43,7 @@ circulation; no technical knowledge assumed.
 | 3.28 | 25 Nov 2026 | **Automatic renumbering** — outline labels (S1, C1, E1) and common-issue reference codes renumber when a row is removed, moved, added or unticked |
 | 3.29 | 1 Dec 2026 | **Clear button for pasted JSON** — a Clear button beside Check and load empties the paste box on the Create step |
 | 3.30 | 1 Dec 2026 | **New bullets while editing the preview** — Ctrl+Enter starts a new bullet in a step (splits at the cursor inside a bullet); an emptied bullet is removed |
+| 3.31 | 1 Dec 2026 | **Applies to is editable in the preview** — click the Applies to box on the Overview page to change it; the Details field updates to match |
 
 ---
 
@@ -602,6 +603,10 @@ Known gap: the command-line renderer (`scripts/render.js`) does not read `_signo
 - A bullet left empty is removed when you click away, and Backspace in an empty bullet removes it and returns to the one above.
 - Enter still finishes the edit. Shift+Enter is unchanged.
 - Not available at Simple detail, which prints no bullets.
+
+## 3.31 — Applies to is editable in the preview
+
+- The Applies to box on the Overview page can be edited in the rendered preview like the other text. The edit is written back to the Applies to field on the Details step, so both stay the same.
 
 ## Still outstanding
 

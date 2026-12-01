@@ -686,7 +686,7 @@
   <button type="button" class="menubtn" id="btnMenu" aria-label="Open menu" aria-controls="rail">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.30</span>
+  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.31</span>
     <small id="docLabel">· no document started</small>
     <span class="draftchip" id="draftChip">Draft</span>
     <span class="savedchip" id="savedChip"></span>
@@ -776,6 +776,7 @@
         <table>
           <thead><tr><th>Version</th><th>Date</th><th>What changed</th></tr></thead>
           <tbody>
+            <tr><td class="vv">3.31</td><td class="vd">1 Dec 2026</td><td><strong>Applies to is editable in the preview</strong> — click the Applies to box on the Overview page to change it; the Details field updates to match</td></tr>
             <tr><td class="vv">3.30</td><td class="vd">1 Dec 2026</td><td><strong>New bullets while editing the preview</strong> — Ctrl+Enter starts a new bullet in a step (splits at the cursor inside a bullet); an emptied bullet is removed</td></tr>
             <tr><td class="vv">3.29</td><td class="vd">1 Dec 2026</td><td><strong>Clear button for pasted JSON</strong> — a Clear button beside Check and load empties the paste box on the Create step</td></tr>
             <tr><td class="vv">3.28</td><td class="vd">25 Nov 2026</td><td><strong>Automatic renumbering</strong> — outline labels (S1, C1, E1) and common-issue reference codes renumber when a row is removed, moved, added or unticked</td></tr>
@@ -3050,11 +3051,12 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
     return pageEl(c, body, 1, total);
   }
 
-  function intro(n, name, title, lead, metaLabel, metaValue, editPath) {
+  function intro(n, name, title, lead, metaLabel, metaValue, editPath, metaEdit) {
     return '<div class="page-intro"><div class="body">' +
       '<span class="section-eyebrow"><span class="hex"></span> Section ' + String(n).padStart(2, '0') + ' · ' + name + '</span>' +
       '<h1 class="section-title">' + title + '</h1><p class="lead"' + (editPath ? ' data-edit="' + editPath + '"' : '') + '>' + lead + '</p></div>' +
-      '<div class="meta"><span class="label">' + esc(metaLabel) + '</span>' + (metaValue || '') + '</div></div>';
+      '<div class="meta"><span class="label">' + esc(metaLabel) + '</span>' +
+      (metaEdit ? '<span data-edit="' + metaEdit + '">' + (metaValue || '') + '</span>' : (metaValue || '')) + '</div></div>';
   }
   const contEyebrow = (n, name) =>
     '<span class="section-eyebrow" style="display:flex;margin-bottom:14px;"><span class="hex"></span> Section ' +
@@ -3169,7 +3171,7 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
       { n: 1, name: 'Overview',
         introHtml: intro(1, 'Overview', 'Purpose, scope and your access',
           rich(c.purpose) || '[One-paragraph purpose of this SOP.]', 'Applies to',
-          phi(c.appliesTo, 'Business unit / region / project type'), 'purpose'),
+          phi(c.appliesTo, 'Business unit / region / project type'), 'purpose', 'appliesTo'),
         items: [accessBlock(c), phasesBlock(c)] },
       { n: 2, name: 'Procedure',
         introHtml: intro(2, 'Procedure', 'Step-by-step in Procore',
@@ -3259,6 +3261,13 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
       if (p[2] === 'name') ph.name = val; else if (p[2] === 'desc') ph.desc = val;
     } else if (kind === 'access') {
       s.access = s.access || {}; if (p[1] === 'levelMeaning') s.access.levelMeaning = val;
+    } else if (kind === 'appliesTo') {
+      // The Details field wins when the document is assembled, so the edit goes there too.
+      // Clicking into the grey placeholder and out again must not save the placeholder as text.
+      if (val.startsWith('[') && val.endsWith(']')) val = '';
+      s.appliesTo = val;
+      if ($('fAppliesTo')) $('fAppliesTo').value = val;
+      queueSave();
     } else {
       s[kind] = val;   // top-level scalars: processName, subtitle, purpose, procedureIntro, closeoutIntro
     }

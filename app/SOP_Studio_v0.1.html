@@ -686,7 +686,7 @@
   <button type="button" class="menubtn" id="btnMenu" aria-label="Open menu" aria-controls="rail">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.32</span>
+  <div class="brand"><span class="hexmark"></span> <span class="bname">Procore SOP Studio</span> <span class="vtag" id="vTag" role="button" tabindex="0" title="Studio version. Click for the version history.">v3.33</span>
     <small id="docLabel">· no document started</small>
     <span class="draftchip" id="draftChip">Draft</span>
     <span class="savedchip" id="savedChip"></span>
@@ -776,6 +776,7 @@
         <table>
           <thead><tr><th>Version</th><th>Date</th><th>What changed</th></tr></thead>
           <tbody>
+            <tr><td class="vv">3.33</td><td class="vd">21 Dec 2026</td><td><strong>Fewer false warnings on Check and load</strong> — a reference is no longer flagged as unused when a step names its tool as “Procore · RFIs”</td></tr>
             <tr><td class="vv">3.32</td><td class="vd">1 Dec 2026</td><td><strong>Usage log</strong> — each download can add a row (who confirmed it, client, SOP title, tool) to a private Google Sheet, with a notice on the Review step; switched off until the Sheet address is added</td></tr>
             <tr><td class="vv">3.31</td><td class="vd">1 Dec 2026</td><td><strong>Applies to is editable in the preview</strong> — click the Applies to box on the Overview page to change it; the Details field updates to match</td></tr>
             <tr><td class="vv">3.30</td><td class="vd">1 Dec 2026</td><td><strong>New bullets while editing the preview</strong> — Ctrl+Enter starts a new bullet in a step (splits at the cursor inside a bullet); an emptied bullet is removed</td></tr>
@@ -2175,7 +2176,9 @@ window.SOP_DESIGN.css += "\n  .step-figure{margin:8px 0 2px;max-width:100%;}\n  
     if (sop.referenceTool) used.add(String(sop.referenceTool).trim().toLowerCase());
     (sop.references || []).forEach(r => {
       if (r.url && !SUPPORT_URL.test(r.url)) { notes.push('Reference "' + r.tool + '" has a link that is not a support.procore.com project-level guide - blanked.'); r.url = ''; }
-      if (used.size && !used.has(String(r.tool || '').trim().toLowerCase())) notes.push('Reference "' + r.tool + '" is not used in any step - check it belongs.');
+      const rt = String(r.tool || '').trim().toLowerCase();
+      // A step's system reads "Procore · RFIs", so match the tool name inside it, not the whole string.
+      if (used.size && rt && ![...used].some(u => u.includes(rt))) notes.push('Reference "' + r.tool + '" is not used in any step - check it belongs.');
     });
     const bad = /<(?!\/?(?:strong|em|code)\b)[a-z][^>]*>/i;
     let n = 0; JSON.stringify(sop, (k, v) => { if (typeof v === 'string' && bad.test(v)) n++; return v; });

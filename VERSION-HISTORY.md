@@ -45,6 +45,7 @@ circulation; no technical knowledge assumed.
 | 3.30 | 1 Dec 2026 | **New bullets while editing the preview** — Ctrl+Enter starts a new bullet in a step (splits at the cursor inside a bullet); an emptied bullet is removed |
 | 3.31 | 1 Dec 2026 | **Applies to is editable in the preview** — click the Applies to box on the Overview page to change it; the Details field updates to match |
 | 3.32 | 1 Dec 2026 | **Usage log** — each download can add a row (who confirmed it, client, SOP title, tool) to a private Google Sheet, with a notice on the Review step; switched off until the Sheet address is added |
+| 3.33 | 21 Dec 2026 | **Fewer false warnings on Check and load** — a reference is no longer flagged as unused when a step names its tool as “Procore · RFIs” |
 
 ---
 
@@ -615,6 +616,11 @@ Known gap: the command-line renderer (`scripts/render.js`) does not read `_signo
 - Sent only from the Vercel-hosted copy, and only once `USAGE_LOG_URL` in the app holds the Sheet's Apps Script web app address. The receiver script is `docs/usage-log-apps-script.gs`.
 - While logging is on, the Review step shows a one-line notice under the confirmation name so users know what is recorded.
 - The name is whatever was typed in "Your name"; it is not a verified identity.
+
+## 3.33 — Fewer false warnings on Check and load
+
+- Check and load compared each reference with the whole of a step’s system text, so “RFIs” was reported as unused when every step said “Procore · RFIs”. It now looks for the tool name inside that text.
+- Found while rebuilding the procore-sop-builder skill (v2.0, in `skill/procore-sop-builder/`), which bundles this build.
 
 ## Still outstanding
 
